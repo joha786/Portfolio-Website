@@ -22,7 +22,8 @@ export const profile = {
     "My work sits where research meets engineering: I design lightweight neural networks for computer vision, build forecasting and risk models, apply reinforcement learning to software testing, and ship full-stack applications that people actually use.",
     "I'm especially interested in Data Science, Machine Learning, Deep Learning, Computer Vision, Computer Networking and Software Quality Assurance, and I love turning messy real-world data into clear answers.",
   ],
-  photo: "/joha.webp",
+  photo: "/joha-hero.webp",
+  gallery: ["/joha-campus.webp", "/joha.webp"], // shown in the About section
   resume: "", // e.g. "/resume.pdf" placed in /public
   email: "johasm786@gmail.com",
   socials: {
@@ -33,7 +34,7 @@ export const profile = {
   stats: [
     { value: "3.98", label: "CGPA out of 4.00" },
     { value: "4", label: "Research papers" },
-    { value: "5+", label: "Projects shipped" },
+    { value: "5", label: "Projects shipped" },
   ],
 };
 
@@ -154,11 +155,15 @@ export type Project = {
   live?: string;
   repo?: string;
   featured?: boolean;
+  category: "Web App" | "Data Science" | "Desktop";
+  icon: "briefcase" | "chart" | "tractor" | "shirt" | "bird";
+  colors: [string, string];
 };
 
 export const projects: Project[] = [
   {
     title: "JobTrack: Job & Internship Tracker",
+    category: "Web App", icon: "briefcase", colors: ["#7c3aed", "#2563eb"],
     description:
       "A full-stack app with secure login, a four-stage application board and per-user analytics, plus a TF-IDF CV-to-job match score that flags missing skills.",
     tags: ["Python", "FastAPI", "PostgreSQL", "Pytest"],
@@ -168,6 +173,7 @@ export const projects: Project[] = [
   },
   {
     title: "Bangladesh 64-District Air Quality Analysis",
+    category: "Data Science", icon: "chart", colors: ["#059669", "#0891b2"],
     description:
       "Analysed 2M+ hourly weather and air-quality records across all 64 districts (2023 to 2026) with cleaning, time-series preprocessing, statistical analysis and district-level geospatial maps.",
     tags: ["R", "ggplot2", "dplyr", "sf"],
@@ -176,6 +182,7 @@ export const projects: Project[] = [
   },
   {
     title: "Farm Manager",
+    category: "Web App", icon: "tractor", colors: ["#65a30d", "#ca8a04"],
     description:
       "A web app for owners running multiple farms to track livestock, expenses and production records for each farm separately. Deployed on Vercel.",
     tags: ["HTML", "CSS", "JavaScript", "Vercel"],
@@ -183,6 +190,7 @@ export const projects: Project[] = [
   },
   {
     title: "DeshiDrip Clothing",
+    category: "Web App", icon: "shirt", colors: ["#db2777", "#9333ea"],
     description:
       "An online store for a local fashion brand built on an MVC structure, with a product catalogue, cart and order management that update via AJAX without page reloads.",
     tags: ["PHP", "JavaScript", "AJAX", "MySQL"],
@@ -190,6 +198,7 @@ export const projects: Project[] = [
   },
   {
     title: "Poultry Farm Management System",
+    category: "Desktop", icon: "bird", colors: ["#ea580c", "#dc2626"],
     description:
       "A desktop application for managing day-to-day poultry farm records, with data entry, storage and retrieval backed by MySQL.",
     tags: ["C#", "MySQL", "Desktop"],

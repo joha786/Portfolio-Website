@@ -15,7 +15,7 @@ export default function Contact() {
       <Reveal className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-border bg-card px-6 py-16 text-center sm:px-16">
         <div className="absolute -top-24 left-1/2 -z-0 size-72 -translate-x-1/2 rounded-full bg-accent/20 blur-[100px]" />
         <div className="relative">
-          <p className="font-mono text-sm text-accent">06. contact</p>
+          <p className="font-mono text-sm text-accent">08. contact</p>
           <h2 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Let&apos;s build something <span className="text-gradient">together</span>.</h2>
           <p className="mx-auto mt-5 max-w-xl text-lg text-muted">My inbox is always open. Whether you have a project, a role, or just want to say hi, I&apos;ll get back to you.</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

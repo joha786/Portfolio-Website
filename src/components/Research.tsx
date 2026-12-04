@@ -27,7 +27,7 @@ function Authors({ text }: { text: string }) {
 export default function Research() {
   return (
     <section id="research" className="relative mx-auto max-w-6xl scroll-mt-20 px-5 py-28">
-      <SectionHeading eyebrow="02. research" title="Research & publications" />
+      <SectionHeading eyebrow="04. research" title="Research & publications" />
       <div className="space-y-6">
         {publications.map((p, i) => (
           <Reveal key={p.title} delay={0.05 * i}>

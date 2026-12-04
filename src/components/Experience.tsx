@@ -5,7 +5,7 @@ import { achievements, experience } from "@/data/profile";
 export default function Experience() {
   return (
     <section id="education" className="relative mx-auto max-w-6xl scroll-mt-20 px-5 py-28">
-      <SectionHeading eyebrow="05. education" title="Education & achievements" />
+      <SectionHeading eyebrow="07. education" title="Education & achievements" />
       <div className="grid gap-14 lg:grid-cols-[1.3fr_1fr]">
         <ol className="relative border-l border-border pl-8">
           {experience.map((e, i) => (

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { Command, Menu, X } from "lucide-react";
+import { openCommandMenu } from "./CommandMenu";
 import ThemeToggle from "./ThemeToggle";
 import { profile } from "@/data/profile";
 
-const links = ["about", "research", "projects", "skills", "education", "contact"];
+const links = ["about", "projects", "research", "skills", "education", "contact"];
 
 export default function Nav() {
   const [active, setActive] = useState("");
@@ -44,6 +45,10 @@ export default function Nav() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
+          <button onClick={openCommandMenu} aria-label="Open command menu"
+            className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs text-muted transition hover:text-fg sm:flex">
+            <Command className="size-3.5" /> K
+          </button>
           <ThemeToggle />
           <button className="grid size-9 place-items-center rounded-full border border-border md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X className="size-4" /> : <Menu className="size-4" />}

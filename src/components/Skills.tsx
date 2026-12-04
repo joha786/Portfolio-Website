@@ -6,7 +6,7 @@ export default function Skills() {
   return (
     <section id="skills" className="relative scroll-mt-20 py-28">
       <div className="mx-auto max-w-6xl px-5">
-        <SectionHeading eyebrow="04. skills" title="Tools I work with" />
+        <SectionHeading eyebrow="05. skills" title="Tools I work with" />
       </div>
 
       <div className="relative mb-14 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">

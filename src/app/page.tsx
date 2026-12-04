@@ -4,6 +4,10 @@ import About from "@/components/About";
 import Skills from "@/components/Skills";
 import Projects from "@/components/Projects";
 import Research from "@/components/Research";
+import FocusAreas from "@/components/FocusAreas";
+import GitHubActivity from "@/components/GitHubActivity";
+import CommandMenu from "@/components/CommandMenu";
+import BackToTop from "@/components/BackToTop";
 import Experience from "@/components/Experience";
 import Contact from "@/components/Contact";
 import ScrollProgress from "@/components/ScrollProgress";
@@ -15,12 +19,16 @@ export default function Home() {
       <ScrollProgress />
       <Spotlight />
       <Nav />
+      <CommandMenu />
+      <BackToTop />
       <main>
         <Hero />
         <About />
-        <Research />
+        <FocusAreas />
         <Projects />
+        <Research />
         <Skills />
+        <GitHubActivity />
         <Experience />
         <Contact />
       </main>
