@@ -15,7 +15,7 @@ const HELP: [string, string][] = [
   ["skills", "tech stack"], ["projects", "things I've built"], ["papers", "research publications"],
   ["education", "degrees & awards"], ["contact", "how to reach me"], ["goto <section>", "scroll to a section"],
   ["play", "launch Signal Hunter"], ["theme <dark|light>", "switch theme"], ["accent <name>", `colour: ${Object.keys(ACCENTS).join(", ")}`],
-  ["date", "current time in Dhaka"], ["clear", "clear the screen"],
+  ["resume", "open my resume (PDF)"], ["date", "current date & time"], ["clear", "clear the screen"],
 ];
 
 function run(raw: string): ReactNode | "clear" {
@@ -39,7 +39,7 @@ function run(raw: string): ReactNode | "clear" {
         <div>
           <p><C>joha</C>@<C c="text-cyan-300">portfolio</C></p>
           <p className="text-white/40">-----------------</p>
-          <p><C>OS</C>: Human 2.0 (Dhaka edition)</p>
+          <p><C>OS</C>: Human 2.0 (researcher edition)</p>
           <p><C>Uni</C>: AIUB · CSE &apos;27</p>
           <p><C>CGPA</C>: 3.98 / 4.00</p>
           <p><C>Papers</C>: {publications.length}</p>
@@ -73,7 +73,8 @@ function run(raw: string): ReactNode | "clear" {
       if (!(arg in ACCENTS)) return <>Pick one of: {Object.keys(ACCENTS).join(", ")}</>;
       setAccent(arg as keyof typeof ACCENTS); return <>Accent set to {arg}.</>;
     }
-    case "date": return <>{new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka", dateStyle: "full", timeStyle: "medium" })} (Dhaka)</>;
+    case "date": return <>{new Date().toLocaleString("en-US", { dateStyle: "full", timeStyle: "medium" })}</>;
+    case "resume": case "cv": setTimeout(() => window.open(profile.resume, "_blank"), 300); return <>Opening resume... 📄</>;
     case "clear": return "clear";
     case "sudo":
       if (!arg.includes("hire")) return <>Nice try. This incident will be reported. 😄</>;
@@ -86,7 +87,7 @@ function run(raw: string): ReactNode | "clear" {
   }
 }
 
-const SUGGEST = ["help", "neofetch", "projects", "papers", "play", "sudo hire-joha"];
+const SUGGEST = ["help", "neofetch", "projects", "papers", "resume", "play", "sudo hire-joha"];
 
 export default function Terminal() {
   const [lines, setLines] = useState<Line[]>([

@@ -20,7 +20,7 @@ function PhotoStack() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={front} alt={`${profile.name} on campus`} className="size-full object-cover object-[50%_35%]" loading="lazy" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-5 pt-16">
-          <p className="font-mono text-xs text-white/80">📍 {profile.location}</p>
+          <p className="font-mono text-xs text-white/80">🎓 American International University-Bangladesh</p>
           <p className="mt-1 font-semibold text-white">AIUB · CSE &apos;27</p>
         </div>
       </motion.div>

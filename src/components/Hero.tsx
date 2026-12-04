@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { ArrowDown, ArrowRight, Download, MapPin } from "lucide-react";
+import { ArrowDown, ArrowRight, FileText } from "lucide-react";
 import Typewriter from "./Typewriter";
 import Socials from "./Socials";
 import NeuralBackground from "./NeuralBackground";
@@ -54,17 +54,14 @@ export default function Hero() {
             {profile.tagline}
           </motion.p>
 
-          <motion.div {...fade(0.4)} className="mt-3 flex items-center gap-1.5 text-sm text-muted">
-            <MapPin className="size-4" /> {profile.location}
-          </motion.div>
 
           <motion.div {...fade(0.5)} className="mt-8 flex flex-wrap items-center gap-3">
             <Magnetic><a href="#projects" className="group inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 text-sm font-medium text-bg transition hover:scale-[1.03]">
               View my work <ArrowRight className="size-4 transition group-hover:translate-x-1" />
             </a></Magnetic>
             {profile.resume ? (
-              <a href={profile.resume} download className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-6 py-3 text-sm font-medium transition hover:border-accent">
-                <Download className="size-4" /> Resume
+              <a href={profile.resume} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-6 py-3 text-sm font-medium transition hover:border-accent">
+                <FileText className="size-4 text-accent" /> View resume
               </a>
             ) : (
               <a href="#contact" className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-6 py-3 text-sm font-medium transition hover:border-accent">

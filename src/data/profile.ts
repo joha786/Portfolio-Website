@@ -13,7 +13,6 @@ export const profile = {
     "Data Scientist",
     "Full-Stack Developer",
   ],
-  location: "Dhaka, Bangladesh",
   availability: "Open to research & internship opportunities",
   tagline:
     "Final-year Computer Science & Engineering student at AIUB building efficient deep learning models, data-driven systems and production-ready web apps.",
@@ -24,7 +23,7 @@ export const profile = {
   ],
   photo: "/joha-hero.webp",
   gallery: ["/joha-campus.webp", "/joha.webp"], // shown in the About section
-  resume: "", // e.g. "/resume.pdf" placed in /public
+  resume: "/Md-Joha-Mondal-Resume.pdf",
   email: "johasm786@gmail.com",
   socials: {
     github: "https://github.com/joha786",
@@ -117,7 +116,7 @@ export const publications: Publication[] = [
       "Diagnostic-Guided Monte Carlo Risk Estimation Using GARCH, EGARCH, and Bootstrap Models",
     authors:
       "Md. Joha Mondal, Dip Bhattacharjee, Md. Salfi Salehin, Jannat Jarin, Kazi Tanvir, Kamruddin Nur",
-    venue: "IEEE COMPAS 2026, University of Dhaka",
+    venue: "IEEE COMPAS 2026",
     year: "2026",
     status: "Conference",
     summary:

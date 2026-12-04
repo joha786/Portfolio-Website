@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Command, Menu, X } from "lucide-react";
+import { Command, FileText, Menu, X } from "lucide-react";
 import { openCommandMenu } from "./CommandMenu";
 import ThemeToggle from "./ThemeToggle";
 import AccentPicker from "./AccentPicker";
@@ -50,6 +50,9 @@ export default function Nav() {
             className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs text-muted transition hover:text-fg sm:flex">
             <Command className="size-3.5" /> K
           </button>
+          <a href={profile.resume} target="_blank" rel="noreferrer" className="hidden items-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-accent-2 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-accent/25 transition hover:scale-105 lg:flex">
+            <FileText className="size-3.5" /> Resume
+          </a>
           <AccentPicker />
           <ThemeToggle />
           <button className="grid size-9 place-items-center rounded-full border border-border md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
@@ -70,6 +73,7 @@ export default function Nav() {
                 <a href={`#${id}`} onClick={() => setOpen(false)} className="block py-3 capitalize text-muted hover:text-fg">{id}</a>
               </li>
             ))}
+            <li><a href={profile.resume} target="_blank" rel="noreferrer" className="flex items-center gap-2 py-3 font-medium text-accent"><FileText className="size-4" /> Resume (PDF)</a></li>
           </motion.ul>
         )}
       </AnimatePresence>

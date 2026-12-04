@@ -1,32 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Check, Clock, Copy, Send } from "lucide-react";
+import { useState } from "react";
+import { Check, Copy, Download, FileText, Send } from "lucide-react";
 import Reveal from "./Reveal";
 import Socials from "./Socials";
 import Magnetic from "./Magnetic";
 import { profile } from "@/data/profile";
-
-function DhakaClock() {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-  const time = now?.toLocaleTimeString("en-US", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const hour = now ? Number(now.toLocaleString("en-US", { timeZone: "Asia/Dhaka", hour: "numeric", hour12: false })) : 12;
-  const status = hour >= 1 && hour < 8 ? "Probably asleep 😴" : hour < 18 ? "Likely in class or coding 💻" : "Probably training a model 🧠";
-  return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border bg-bg/60 p-4 text-left">
-      <div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-accent/20 to-accent-2/20 text-accent"><Clock className="size-5" /></div>
-      <div>
-        <p className="font-mono text-lg font-semibold tabular-nums" suppressHydrationWarning>{time ?? "--:--:--"} <span className="text-xs font-normal text-muted">in Dhaka</span></p>
-        <p className="text-sm text-muted">{status}</p>
-      </div>
-    </div>
-  );
-}
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
@@ -57,7 +35,16 @@ export default function Contact() {
                 <span className="truncate font-mono text-sm">{profile.email}</span>
                 <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted">{copied ? <><Check className="size-4 text-emerald-500" /> Copied</> : <><Copy className="size-4" /> Copy</>}</span>
               </button>
-              <DhakaClock />
+              <div className="grid grid-cols-2 gap-3">
+                <a href={profile.resume} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl border border-border bg-bg/60 p-4 transition hover:border-accent">
+                  <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent/20 to-accent-2/20 text-accent"><FileText className="size-5" /></span>
+                  <span><span className="block text-sm font-medium">View resume</span><span className="text-xs text-muted">Opens PDF</span></span>
+                </a>
+                <a href={profile.resume} download className="flex items-center gap-3 rounded-2xl border border-border bg-bg/60 p-4 transition hover:border-accent">
+                  <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent/20 to-accent-2/20 text-accent"><Download className="size-5" /></span>
+                  <span><span className="block text-sm font-medium">Download</span><span className="text-xs text-muted">PDF · 1 page</span></span>
+                </a>
+              </div>
             </div>
             <Socials className="mt-8" />
           </div>
@@ -80,7 +67,7 @@ export default function Contact() {
         </div>
       </Reveal>
       <footer className="mx-auto mt-16 flex max-w-6xl flex-col items-center justify-between gap-3 border-t border-border pt-8 text-sm text-muted sm:flex-row">
-        <p>© {profile.name} · Made with 💜 in Dhaka</p>
+        <p>© {profile.name} · Made with 💜 and a lot of coffee</p>
         <p className="font-mono text-xs">Press <kbd className="rounded border border-border px-1.5 py-0.5">Ctrl</kbd> + <kbd className="rounded border border-border px-1.5 py-0.5">K</kbd> to explore</p>
       </footer>
     </section>
