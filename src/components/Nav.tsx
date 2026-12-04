@@ -1,0 +1,71 @@
+"use client";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Menu, X } from "lucide-react";
+import ThemeToggle from "./ThemeToggle";
+import { profile } from "@/data/profile";
+
+const links = ["about", "skills", "projects", "experience", "contact"];
+
+export default function Nav() {
+  const [active, setActive] = useState("");
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const obs = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    links.forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el); });
+    return () => { window.removeEventListener("scroll", onScroll); obs.disconnect(); };
+  }, []);
+
+  return (
+    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? "border-b border-border/60 bg-bg/70 backdrop-blur-xl" : ""}`}>
+      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+        <a href="#" className="font-mono text-lg font-semibold">
+          <span className="text-gradient">{profile.name.toLowerCase()}</span>
+          <span className="text-muted">.dev</span>
+        </a>
+        <ul className="hidden items-center gap-1 md:flex">
+          {links.map((id) => (
+            <li key={id}>
+              <a href={`#${id}`} className={`relative rounded-full px-4 py-2 text-sm capitalize transition-colors ${active === id ? "text-fg" : "text-muted hover:text-fg"}`}>
+                {active === id && (
+                  <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-card ring-1 ring-border" transition={{ type: "spring", stiffness: 400, damping: 32 }} />
+                )}
+                {id}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button className="grid size-9 place-items-center rounded-full border border-border md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
+            {open ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        </div>
+      </nav>
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden border-b border-border bg-bg/95 px-5 backdrop-blur-xl md:hidden"
+          >
+            {links.map((id) => (
+              <li key={id}>
+                <a href={`#${id}`} onClick={() => setOpen(false)} className="block py-3 capitalize text-muted hover:text-fg">{id}</a>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}
