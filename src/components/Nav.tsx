@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Command, Menu, X } from "lucide-react";
 import { openCommandMenu } from "./CommandMenu";
 import ThemeToggle from "./ThemeToggle";
+import AccentPicker from "./AccentPicker";
 import { profile } from "@/data/profile";
 
 const links = ["about", "projects", "research", "skills", "education", "contact"];
@@ -49,6 +50,7 @@ export default function Nav() {
             className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs text-muted transition hover:text-fg sm:flex">
             <Command className="size-3.5" /> K
           </button>
+          <AccentPicker />
           <ThemeToggle />
           <button className="grid size-9 place-items-center rounded-full border border-border md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X className="size-4" /> : <Menu className="size-4" />}

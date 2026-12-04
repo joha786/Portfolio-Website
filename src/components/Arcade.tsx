@@ -22,9 +22,9 @@ export default function Arcade() {
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#07070c] via-[#07070c]/80 to-transparent" />
           <div className="relative max-w-lg">
-            <p className="flex items-center gap-2 font-mono text-sm text-violet-300"><Gamepad2 className="size-4" /> 07. take a break</p>
+            <p className="flex items-center gap-2 font-mono text-sm text-violet-300"><Gamepad2 className="size-4" /> 09. take a break</p>
             <h2 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Can you out-train <span className="bg-gradient-to-r from-violet-400 to-cyan-300 bg-clip-text text-transparent">my model?</span></h2>
-            <p className="mt-4 text-lg text-white/70">A 30-second mini-game I built for this site. Catch the clean data, dodge the noise, and chase a new high score.</p>
+            <p className="mt-4 text-lg text-white/70">A full mini-game I built for this site: endless epochs, 5 power-ups, 3 difficulty modes, achievements and a leaderboard. Catch the clean data, dodge the noise.</p>
             <button onClick={openGame} className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 font-semibold text-black transition hover:scale-105">
               <Play className="size-4 transition group-hover:scale-125" /> Play Signal Hunter
             </button>

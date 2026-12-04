@@ -49,7 +49,7 @@ export default function Contact() {
         <div className="absolute -bottom-24 -right-20 size-80 rounded-full bg-accent-2/15 blur-[100px]" />
         <div className="relative grid gap-12 lg:grid-cols-2">
           <div>
-            <p className="font-mono text-sm text-accent">09. contact</p>
+            <p className="font-mono text-sm text-accent">10. contact</p>
             <h2 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Let&apos;s build something <span className="text-gradient">together</span>.</h2>
             <p className="mt-5 max-w-md text-lg text-muted">Research collaboration, internship, or a project idea? My inbox is always open and I reply quickly.</p>
             <div className="mt-8 space-y-4">

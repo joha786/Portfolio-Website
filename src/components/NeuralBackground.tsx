@@ -31,6 +31,7 @@ export default function NeuralBackground() {
     };
 
     const draw = () => {
+      if (document.body.dataset.game) { if (!reduce) raf = requestAnimationFrame(draw); return; }
       const a = color("--accent") || "#a78bfa";
       const b = color("--accent-2") || "#22d3ee";
       ctx.clearRect(0, 0, w, h);

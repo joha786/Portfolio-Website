@@ -21,8 +21,8 @@ export default function CommandMenu() {
   const items: Item[] = useMemo(() => {
     const go = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     return [
-      ...["about", "focus", "projects", "research", "skills", "github", "education", "contact"].map((id) => ({
-        label: id === "focus" ? "What I do" : id === "github" ? "GitHub activity" : id[0].toUpperCase() + id.slice(1),
+      ...["about", "focus", "projects", "research", "skills", "github", "terminal", "education", "arcade", "contact"].map((id) => ({
+        label: id === "focus" ? "What I do" : id === "github" ? "GitHub activity" : id === "arcade" ? "Arcade" : id[0].toUpperCase() + id.slice(1),
         hint: "Jump to section", icon: ArrowRight, run: go(id),
       })),
       { label: "Play Signal Hunter", hint: "Mini-game", icon: Gamepad2, run: openGame },

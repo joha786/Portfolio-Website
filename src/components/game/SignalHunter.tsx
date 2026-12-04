@@ -1,244 +1,333 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Play, RotateCcw, Trophy, X, Zap } from "lucide-react";
-
-// "Signal Hunter": an original mini-game. Click clean data points (signal)
-// to train your model, avoid noisy outliers, and keep your combo alive.
-
-type Orb = { x: number; y: number; r: number; born: number; life: number; noise: boolean; hue: number };
-type Spark = { x: number; y: number; vx: number; vy: number; life: number; color: string };
-type Pop = { x: number; y: number; text: string; born: number; color: string };
-
-const ROUND = 30;
-const BEST_KEY = "signal-hunter-best";
+import { Award, Heart, Lock, Pause, Play, RotateCcw, Shield, Trophy, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { DIFF, Engine, EPOCH_SECONDS, POWERUPS, type Difficulty, type Stats } from "./engine";
+import { muted as initialMuted, play, setMuted } from "./sound";
 
 export function openGame() {
   window.dispatchEvent(new Event("open-game"));
 }
 
-function rating(acc: number, score: number) {
-  if (score === 0) return "Model untrained. Give it another epoch!";
-  if (acc >= 0.9 && score >= 600) return "State of the art. Submit it to CVPR! 🏆";
-  if (acc >= 0.8) return "Great generalisation. Reviewers are impressed.";
-  if (acc >= 0.6) return "Decent baseline. A bit more training?";
-  return "Overfitting to noise. Try again!";
-}
+type Screen = "menu" | "play" | "epoch" | "over";
+type Entry = { name: string; score: number; epoch: number; diff: Difficulty; date: string };
+
+const ACHIEVEMENTS = [
+  { id: "first", title: "First Gradient", desc: "Score your first points", test: (s: Stats) => s.score > 0 },
+  { id: "combo10", title: "Converged", desc: "Reach a x10 combo", test: (s: Stats) => s.maxCombo >= 10 },
+  { id: "epoch3", title: "Deep Network", desc: "Reach epoch 3", test: (s: Stats) => s.epoch >= 3 },
+  { id: "epoch5", title: "Foundation Model", desc: "Reach epoch 5", test: (s: Stats) => s.epoch >= 5 },
+  { id: "power5", title: "Optimizer", desc: "Grab 5 power-ups in one run", test: (s: Stats) => s.powerups >= 5 },
+  { id: "score2k", title: "State of the Art", desc: "Score 2,000 points", test: (s: Stats) => s.score >= 2000 },
+  { id: "flawless", title: "Zero Loss", desc: "Finish an epoch at 100% accuracy", test: () => false },
+  { id: "hard", title: "Hard Mode Hero", desc: "Pass an epoch on Hard", test: () => false },
+] as const;
+
+const load = <T,>(k: string, fb: T): T => { try { return JSON.parse(localStorage.getItem(k) || "") as T; } catch { return fb; } };
+const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 export default function SignalHunter() {
   const [open, setOpen] = useState(false);
-  const [phase, setPhase] = useState<"intro" | "play" | "over">("intro");
-  const [hud, setHud] = useState({ score: 0, combo: 1, time: ROUND, acc: 1 });
-  const [best, setBest] = useState(0);
-  const [newBest, setNewBest] = useState(false);
+  const [screen, setScreen] = useState<Screen>("menu");
+  const [tab, setTab] = useState<"how" | "board" | "badges">("how");
+  const [diff, setDiff] = useState<Difficulty>("normal");
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [epochInfo, setEpochInfo] = useState<{ epoch: number; acc: number; passed: boolean; bonus: number } | null>(null);
+  const [board, setBoard] = useState<Entry[]>([]);
+  const [badges, setBadges] = useState<string[]>([]);
+  const [fresh, setFresh] = useState<string[]>([]);
+  const [name, setName] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [mute, setMute] = useState(initialMuted);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const loopRef = useRef<() => void>(() => {});
-  const state = useRef({ orbs: [] as Orb[], sparks: [] as Spark[], pops: [] as Pop[], score: 0, combo: 1, hits: 0, misses: 0, start: 0, nextSpawn: 0, raf: 0 });
+  const engine = useRef<Engine | null>(null);
+  const runBadges = useRef<Set<string>>(new Set());
+  const [runList, setRunList] = useState<string[]>([]);
+
+  const unlock = useCallback((ids: string[]) => {
+    setBadges((prev) => {
+      const add = ids.filter((i) => !prev.includes(i));
+      if (!add.length) return prev;
+      const next = [...prev, ...add];
+      save("sh-badges", next);
+      setFresh((f) => [...f, ...add]);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const onOpen = () => {
-      try { setBest(Number(localStorage.getItem(BEST_KEY)) || 0); } catch {}
-      setOpen(true); setPhase("intro");
+      setBoard(load<Entry[]>("sh-board", []));
+      setBadges(load<string[]>("sh-badges", []));
+      setName(load<string>("sh-name", ""));
+      setScreen("menu"); setOpen(true);
     };
     window.addEventListener("open-game", onOpen);
     return () => window.removeEventListener("open-game", onOpen);
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const end = useCallback(() => {
-    const s = state.current;
-    cancelAnimationFrame(s.raf);
-    const c = canvas.current;
-    if (c) c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
-    setPhase("over");
-    setBest((b) => {
-      if (s.score > b) {
-        setNewBest(true);
-        try { localStorage.setItem(BEST_KEY, String(s.score)); } catch {}
-        return s.score;
-      }
-      setNewBest(false);
-      return b;
+  const ensureEngine = () => {
+    if (engine.current || !canvas.current) return engine.current;
+    engine.current = new Engine(canvas.current, {
+      onStats: (s) => {
+        setStats(s);
+        const got = ACHIEVEMENTS.filter((a) => a.test(s)).map((a) => a.id);
+        const newOnes = got.filter((g) => !runBadges.current.has(g));
+        if (newOnes.length) { newOnes.forEach((g) => runBadges.current.add(g)); setRunList((l) => [...l, ...newOnes]); unlock(newOnes); }
+      },
+      onEpochEnd: (info) => {
+        const extra: string[] = [];
+        if (info.passed && info.acc >= 0.999) extra.push("flawless");
+        if (info.passed && engine.current?.diff === "hard") extra.push("hard");
+        if (extra.length) { extra.forEach((g) => runBadges.current.add(g)); setRunList((l) => [...l, ...extra.filter((x) => !l.includes(x))]); unlock(extra); }
+        setEpochInfo(info); setScreen("epoch");
+      },
+      onGameOver: (s) => { setStats(s); setSaved(false); setScreen("over"); },
+      onSound: (n) => play(n),
     });
-  }, []);
-
-  const loop = useCallback(() => {
-    const c = canvas.current; if (!c) return;
-    const ctx = c.getContext("2d")!;
-    const s = state.current;
-    const now = performance.now();
-    const t = (now - s.start) / 1000;
-    const w = c.clientWidth, h = c.clientHeight;
-    const progress = Math.min(t / ROUND, 1);
-
-    // spawn
-    if (now > s.nextSpawn) {
-      const noise = Math.random() < 0.22 + progress * 0.18;
-      const r = (Math.min(w, h) / 16) * (1 - progress * 0.35) * (0.8 + Math.random() * 0.4);
-      s.orbs.push({ x: r + Math.random() * (w - 2 * r), y: r + Math.random() * (h - 2 * r), r, born: now, life: 1700 - progress * 800, noise, hue: Math.random() < 0.5 ? 262 : 190 });
-      s.nextSpawn = now + 620 - progress * 380;
-    }
-
-    ctx.clearRect(0, 0, w, h);
-    // grid
-    ctx.strokeStyle = "rgba(148,163,184,0.08)"; ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-
-    // orbs
-    s.orbs = s.orbs.filter((o) => {
-      const age = (now - o.born) / o.life;
-      if (age >= 1) {
-        if (!o.noise) { s.misses++; s.combo = 1; s.pops.push({ x: o.x, y: o.y, text: "missed", born: now, color: "#94a3b8" }); }
-        return false;
-      }
-      const scale = age < 0.15 ? age / 0.15 : age > 0.8 ? (1 - age) / 0.2 : 1;
-      const r = o.r * scale;
-      if (o.noise) {
-        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(now / 300);
-        ctx.fillStyle = "rgba(239,68,68,0.18)"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; const rr = i % 2 ? r * 0.55 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.rotate(-now / 300); ctx.fillStyle = "#fca5a5"; ctx.font = `bold ${r * 0.7}px monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", 0, 1);
-        ctx.restore();
-      } else {
-        const g = ctx.createRadialGradient(o.x - r / 3, o.y - r / 3, r / 6, o.x, o.y, r);
-        g.addColorStop(0, `hsl(${o.hue} 95% 85%)`); g.addColorStop(1, `hsl(${o.hue} 85% 55%)`);
-        ctx.shadowColor = `hsl(${o.hue} 90% 60%)`; ctx.shadowBlur = 20;
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-        // life ring
-        ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(o.x, o.y, r + 5, -Math.PI / 2, -Math.PI / 2 + (1 - age) * Math.PI * 2); ctx.stroke();
-      }
-      return true;
-    });
-
-    // sparks
-    s.sparks = s.sparks.filter((p) => {
-      p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.025;
-      ctx.globalAlpha = Math.max(p.life, 0); ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
-      return p.life > 0;
-    });
-    ctx.globalAlpha = 1;
-    // pops
-    s.pops = s.pops.filter((p) => {
-      const a = (now - p.born) / 800;
-      ctx.globalAlpha = 1 - a; ctx.fillStyle = p.color; ctx.font = "bold 16px ui-monospace, monospace"; ctx.textAlign = "center";
-      ctx.fillText(p.text, p.x, p.y - a * 30);
-      return a < 1;
-    });
-    ctx.globalAlpha = 1;
-
-    const total = s.hits + s.misses;
-    setHud({ score: s.score, combo: s.combo, time: Math.max(0, Math.ceil(ROUND - t)), acc: total ? s.hits / total : 1 });
-    if (t >= ROUND) return end();
-    s.raf = requestAnimationFrame(() => loopRef.current());
-  }, [end]);
-
-  useEffect(() => { loopRef.current = loop; }, [loop]);
+    return engine.current;
+  };
 
   const start = () => {
-    const c = canvas.current!;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
-    c.getContext("2d")!.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Object.assign(state.current, { orbs: [], sparks: [], pops: [], score: 0, combo: 1, hits: 0, misses: 0, start: performance.now(), nextSpawn: 0 });
-    setPhase("play");
-    cancelAnimationFrame(state.current.raf);
-    state.current.raf = requestAnimationFrame(loop);
+    play("click");
+    setFresh([]); runBadges.current = new Set(); setRunList([]);
+    setScreen("play");
+    requestAnimationFrame(() => { const e = ensureEngine(); e?.resize(); e?.start(diff); });
   };
+  const nextEpoch = () => { play("click"); setScreen("play"); requestAnimationFrame(() => engine.current?.beginEpoch()); };
+  const togglePause = useCallback(() => { const e = engine.current; if (e?.stats && screen === "play") e.pause(!e.stats.paused); }, [screen]);
+  const close = useCallback(() => { engine.current?.stop(); setOpen(false); }, []);
 
-  useEffect(() => () => cancelAnimationFrame(state.current.raf), []);
-  useEffect(() => { if (!open) cancelAnimationFrame(state.current.raf); }, [open]);
-
-  const hit = (e: React.PointerEvent) => {
-    if (phase !== "play") return;
-    const r = canvas.current!.getBoundingClientRect();
-    const x = e.clientX - r.left, y = e.clientY - r.top;
-    const s = state.current, now = performance.now();
-    for (let i = s.orbs.length - 1; i >= 0; i--) {
-      const o = s.orbs[i];
-      if (Math.hypot(o.x - x, o.y - y) <= o.r + 8) {
-        s.orbs.splice(i, 1);
-        const color = o.noise ? "#ef4444" : `hsl(${o.hue} 90% 65%)`;
-        for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; s.sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color }); }
-        if (o.noise) {
-          s.score = Math.max(0, s.score - 25); s.combo = 1; s.misses++;
-          s.pops.push({ x: o.x, y: o.y, text: "-25 noise!", born: now, color: "#ef4444" });
-          canvas.current!.animate([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 200 });
-        } else {
-          const gain = 10 * s.combo;
-          s.score += gain; s.hits++; s.combo = Math.min(s.combo + 1, 8);
-          s.pops.push({ x: o.x, y: o.y, text: `+${gain}`, born: now, color: "#a78bfa" });
-        }
-        return;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === "Escape") { if (screen === "play" && !engine.current?.stats.paused) togglePause(); else close(); }
+      if (e.key.toLowerCase() === "p") togglePause();
+      if (e.key.toLowerCase() === "m") setMute((m) => { setMuted(!m); return !m; });
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        if (screen === "menu" || screen === "over") start();
+        else if (screen === "epoch") nextEpoch();
       }
-    }
+    };
+    window.addEventListener("keydown", onKey);
+    const onResize = () => engine.current?.resize();
+    window.addEventListener("resize", onResize);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, screen, diff, togglePause, close]);
+
+  useEffect(() => () => engine.current?.stop(), []);
+  // canvas element is recreated when the modal re-opens
+  useEffect(() => {
+    if (!open) { engine.current = null; delete document.body.dataset.game; }
+    else document.body.dataset.game = "1";
+  }, [open]);
+
+  const submit = () => {
+    if (!stats || saved) return;
+    const entry: Entry = { name: (name.trim() || "Anonymous").slice(0, 14), score: stats.score, epoch: stats.epoch, diff, date: new Date().toLocaleDateString() };
+    const next = [...board, entry].sort((a, b) => b.score - a.score).slice(0, 5);
+    setBoard(next); save("sh-board", next); save("sh-name", name.trim()); setSaved(true); setTab("board");
   };
+
+  const best = board[0]?.score ?? 0;
+  const acc = stats && stats.hits + stats.misses + stats.noiseHits ? stats.hits / (stats.hits + stats.misses + stats.noiseHits) : 0;
+  const qualifies = stats ? stats.score > 0 && (board.length < 5 || stats.score > board[board.length - 1].score) : false;
 
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[80] grid place-items-center bg-black/60 p-3 backdrop-blur-md"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
+        <motion.div className="fixed inset-0 z-[80] grid place-items-center bg-black/70 p-2 backdrop-blur-md sm:p-4"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
           <motion.div onClick={(e) => e.stopPropagation()}
-            initial={{ scale: 0.9, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 30 }} transition={{ type: "spring", stiffness: 300, damping: 26 }}
-            className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-[#07070c] text-white shadow-2xl shadow-violet-500/20">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
-              <div className="flex items-center gap-2 font-mono text-sm"><Zap className="size-4 text-violet-400" /> <span className="hidden sm:inline">signal_hunter.py</span></div>
-              <div className="flex items-center gap-3 whitespace-nowrap font-mono text-xs sm:gap-4 sm:text-sm">
-                <span>score <b className="text-violet-300">{hud.score}</b></span>
-                <span>combo <b className="text-cyan-300">x{hud.combo}</b></span>
-                <span>acc <b className="text-emerald-300">{Math.round(hud.acc * 100)}%</b></span>
-                <span>⏱ <b className={hud.time <= 5 && phase === "play" ? "text-red-400" : ""}>{hud.time}s</b></span>
-                <button onClick={() => setOpen(false)} aria-label="Close game" className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>
+            initial={{ scale: 0.92, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 30 }} transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            className="relative flex max-h-[96vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#06060b] text-white shadow-2xl shadow-violet-500/20">
+
+            {/* top bar */}
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5 font-mono text-xs sm:text-sm">
+              <div className="flex items-center gap-2"><Zap className="size-4 text-violet-400" /><span className="hidden sm:inline">signal_hunter</span>
+                {stats && screen !== "menu" && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase text-white/70">epoch {stats.epoch}</span>}
+              </div>
+              {stats && screen !== "menu" ? (
+                <div className="flex items-center gap-3 whitespace-nowrap sm:gap-5">
+                  <span className="text-white/60">score <b className="text-violet-300">{stats.score}</b></span>
+                  <span className="hidden text-white/60 sm:inline">combo <b className="text-cyan-300">x{stats.combo}</b></span>
+                  <span className="flex items-center gap-0.5">
+                    {Array.from({ length: stats.maxLives }).map((_, i) => (
+                      <Heart key={i} className={`size-3.5 ${i < stats.lives ? "fill-rose-500 text-rose-500" : "text-white/20"}`} />
+                    ))}
+                  </span>
+                </div>
+              ) : <span className="text-white/50">best <b className="text-amber-300">{best}</b></span>}
+              <div className="flex items-center gap-1">
+                {screen === "play" && <button onClick={togglePause} aria-label="Pause" className="rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white"><Pause className="size-4" /></button>}
+                <button onClick={() => setMute((m) => { setMuted(!m); return !m; })} aria-label="Toggle sound" className="rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white">
+                  {mute ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+                </button>
+                <button onClick={close} aria-label="Close game" className="rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>
               </div>
             </div>
-            <div className="relative h-[62vh] max-h-[520px] min-h-[360px]">
-              <canvas ref={canvas} onPointerDown={hit} className="absolute inset-0 size-full cursor-crosshair touch-none" />
-              {phase === "play" && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/10">
-                  <div className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-[width] duration-200" style={{ width: `${(hud.time / ROUND) * 100}%` }} />
-                </div>
+
+            {/* play field */}
+            <div className="relative h-[70vh] max-h-[560px] min-h-[380px]">
+              <canvas ref={canvas} onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); engine.current?.click(e.clientX - r.left, e.clientY - r.top); }}
+                className="absolute inset-0 size-full cursor-crosshair touch-none" />
+
+              {/* HUD extras */}
+              {stats && screen === "play" && (
+                <>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-white/10">
+                    <div className="h-full bg-gradient-to-r from-violet-500 to-cyan-400" style={{ width: `${(stats.timeLeft / EPOCH_SECONDS) * 100}%` }} />
+                  </div>
+                  <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    {stats.freeze > 0 && <span className="rounded-full bg-sky-400/20 px-2 py-1 text-sky-300 ring-1 ring-sky-400/40">❄ {Math.ceil(stats.freeze / 1000)}s</span>}
+                    {stats.boost > 0 && <span className="rounded-full bg-yellow-400/20 px-2 py-1 text-yellow-300 ring-1 ring-yellow-400/40">⚡ x2 {Math.ceil(stats.boost / 1000)}s</span>}
+                    {stats.shield && <span className="flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-1 text-emerald-300 ring-1 ring-emerald-400/40"><Shield className="size-3" /> shield</span>}
+                  </div>
+                  <div className="pointer-events-none absolute right-3 top-3 font-mono text-2xl font-bold tabular-nums text-white/80">{Math.ceil(stats.timeLeft)}</div>
+                  <AnimatePresence>
+                    {fresh.length > 0 && (
+                      <motion.div key={fresh[fresh.length - 1]} initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}
+                        onAnimationComplete={() => setTimeout(() => setFresh([]), 1800)}
+                        className="pointer-events-none absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1.5 text-xs text-amber-300 ring-1 ring-amber-400/40">
+                        <Award className="size-4" /> Achievement: {ACHIEVEMENTS.find((a) => a.id === fresh[fresh.length - 1])?.title}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                  {stats.paused && (
+                    <div className="absolute inset-0 grid place-items-center bg-black/60 backdrop-blur-sm">
+                      <div className="text-center">
+                        <p className="font-mono text-xs uppercase tracking-widest text-white/60">paused</p>
+                        <button onClick={togglePause} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-black"><Play className="size-4" /> Resume</button>
+                        <p className="mt-3 text-xs text-white/50">P to resume · Esc to quit</p>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
-              <AnimatePresence>
-                {phase !== "play" && (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                    className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,rgba(124,58,237,0.25),transparent_70%)] p-6 text-center">
-                    {phase === "intro" ? (
-                      <div className="max-w-md">
-                        <p className="font-mono text-xs uppercase tracking-widest text-violet-300">mini-game</p>
-                        <h3 className="mt-2 text-4xl font-bold">Signal Hunter</h3>
-                        <p className="mt-3 text-white/70">Train your model in 30 seconds. Click the glowing <span className="text-cyan-300">data points</span> before they fade, and avoid the red <span className="text-red-400">noise</span>. Chain hits for up to an x8 combo.</p>
-                        <div className="mt-5 flex items-center justify-center gap-6 text-sm text-white/70">
-                          <span className="flex items-center gap-2"><span className="size-4 rounded-full bg-gradient-to-br from-violet-300 to-violet-600 shadow-[0_0_12px_#8b5cf6]" /> +10 × combo</span>
-                          <span className="flex items-center gap-2"><span className="text-lg text-red-400">✸</span> −25</span>
+
+              <AnimatePresence mode="wait">
+                {screen === "menu" && (
+                  <motion.div key="menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    className="absolute inset-0 overflow-y-auto bg-[radial-gradient(circle_at_30%_20%,rgba(124,58,237,0.3),transparent_60%),radial-gradient(circle_at_80%_90%,rgba(34,211,238,0.18),transparent_60%)] p-5 sm:p-8">
+                    <div className="grid gap-6 md:grid-cols-[1fr_1.1fr]">
+                      <div>
+                        <p className="font-mono text-xs uppercase tracking-widest text-violet-300">an original mini-game</p>
+                        <h3 className="mt-1 text-4xl font-black tracking-tight sm:text-5xl">Signal <span className="bg-gradient-to-r from-violet-400 to-cyan-300 bg-clip-text text-transparent">Hunter</span></h3>
+                        <p className="mt-3 text-sm text-white/70">Train a model through endless epochs. Click clean data, dodge noise, and keep at least <b className="text-white">60% accuracy</b> each epoch or lose a life.</p>
+                        <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-white/50">Difficulty</p>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {(Object.keys(DIFF) as Difficulty[]).map((d) => (
+                            <button key={d} onClick={() => { setDiff(d); play("click"); }}
+                              className={`rounded-xl border px-3 py-2 text-sm capitalize transition ${diff === d ? "border-violet-400 bg-violet-500/20 text-white" : "border-white/10 text-white/60 hover:border-white/30"}`}>
+                              {d}<span className="block text-[10px] text-white/50">{DIFF[d].lives} lives · x{DIFF[d].mult}</span>
+                            </button>
+                          ))}
                         </div>
-                        <button onClick={start} className="mt-7 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 px-7 py-3 font-semibold shadow-lg shadow-violet-500/30 transition hover:scale-105">
+                        <button onClick={start} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 px-7 py-3.5 font-semibold shadow-lg shadow-violet-500/30 transition hover:scale-[1.02]">
                           <Play className="size-4" /> Start training
                         </button>
-                        {best > 0 && <p className="mt-4 font-mono text-xs text-white/50">your best: {best}</p>}
+                        <p className="mt-2 text-center text-[11px] text-white/40">Space to start · P pause · M mute</p>
                       </div>
-                    ) : (
-                      <div className="max-w-md">
-                        <p className="font-mono text-xs uppercase tracking-widest text-cyan-300">epoch complete</p>
-                        <h3 className="mt-2 text-6xl font-bold">{hud.score}</h3>
-                        {newBest && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-sm text-amber-300"><Trophy className="size-4" /> New high score!</p>}
-                        <p className="mt-3 text-white/70">Accuracy {Math.round(hud.acc * 100)}% · Best {best}</p>
-                        <p className="mt-2 text-lg">{rating(hud.acc, hud.score)}</p>
-                        <button onClick={start} className="mt-7 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 px-7 py-3 font-semibold shadow-lg shadow-violet-500/30 transition hover:scale-105">
-                          <RotateCcw className="size-4" /> Train again
-                        </button>
+                      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                        <div className="flex gap-1 rounded-full bg-white/5 p-1 text-xs">
+                          {([["how", "How to play"], ["board", "Leaderboard"], ["badges", `Badges ${badges.length}/${ACHIEVEMENTS.length}`]] as const).map(([k, l]) => (
+                            <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-full px-2 py-1.5 transition ${tab === k ? "bg-white text-black" : "text-white/60 hover:text-white"}`}>{l}</button>
+                          ))}
+                        </div>
+                        <div className="mt-4 space-y-2 text-sm">
+                          {tab === "how" && (
+                            <>
+                              <Row icon={<span className="size-5 rounded-full bg-gradient-to-br from-violet-300 to-violet-600 shadow-[0_0_10px_#8b5cf6]" />} t="Signal" d="+10 × combo. Don't let it fade!" />
+                              <Row icon={<span className="grid size-5 place-items-center rounded-full border border-dashed border-white bg-cyan-500/60 text-[8px]" />} t="Big data (epoch 3+)" d="Splits into 3 fast signals" />
+                              <Row icon={<span className="text-lg leading-none text-red-400">✸</span>} t="Noise" d="Costs a life and resets combo" />
+                              {Object.values(POWERUPS).map((p) => (
+                                <Row key={p.label} icon={<span className="grid size-5 rotate-45 place-items-center rounded-[4px] border-2 text-[10px]" style={{ borderColor: p.color, background: p.color + "33" }}><span className="-rotate-45">{p.glyph}</span></span>} t={p.label} d={p.desc} />
+                              ))}
+                              <p className="pt-1 text-xs text-white/50">Targets start moving from epoch 2. Each epoch is faster with more noise.</p>
+                            </>
+                          )}
+                          {tab === "board" && (board.length ? (
+                            <ol className="space-y-1.5">
+                              {board.map((e, i) => (
+                                <li key={i} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2">
+                                  <span className={`w-5 font-mono font-bold ${i === 0 ? "text-amber-300" : "text-white/50"}`}>{i + 1}</span>
+                                  <span className="flex-1 truncate">{e.name}</span>
+                                  <span className="text-[10px] uppercase text-white/40">{e.diff} · ep {e.epoch}</span>
+                                  <span className="font-mono font-semibold text-violet-300">{e.score}</span>
+                                </li>
+                              ))}
+                            </ol>
+                          ) : <p className="py-8 text-center text-white/50">No scores yet. Be the first!</p>)}
+                          {tab === "badges" && (
+                            <div className="grid grid-cols-2 gap-2">
+                              {ACHIEVEMENTS.map((a) => {
+                                const got = badges.includes(a.id);
+                                return (
+                                  <div key={a.id} className={`rounded-xl border p-2.5 ${got ? "border-amber-400/40 bg-amber-400/10" : "border-white/10 opacity-60"}`}>
+                                    <p className="flex items-center gap-1.5 text-xs font-semibold">{got ? <Award className="size-3.5 text-amber-300" /> : <Lock className="size-3.5" />}{a.title}</p>
+                                    <p className="mt-0.5 text-[11px] text-white/60">{a.desc}</p>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
+                    </div>
+                  </motion.div>
+                )}
+
+                {screen === "epoch" && epochInfo && stats && (
+                  <motion.div key="epoch" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+                    className="absolute inset-0 grid place-items-center bg-black/60 p-6 text-center backdrop-blur-sm">
+                    <div>
+                      <p className={`font-mono text-xs uppercase tracking-widest ${epochInfo.passed ? "text-emerald-300" : "text-rose-300"}`}>epoch {epochInfo.epoch} {epochInfo.passed ? "passed" : "failed"}</p>
+                      <h3 className="mt-2 text-5xl font-black">{Math.round(epochInfo.acc * 100)}%</h3>
+                      <p className="text-white/60">validation accuracy</p>
+                      {epochInfo.passed ? <p className="mt-3 text-lg text-amber-300">+{epochInfo.bonus} epoch bonus</p> : <p className="mt-3 text-lg text-rose-300">Below 60%: lost a life</p>}
+                      <p className="mt-1 text-sm text-white/50">Next: epoch {epochInfo.epoch + 1}, faster with more noise</p>
+                      <button onClick={nextEpoch} className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 px-7 py-3 font-semibold">
+                        <Play className="size-4" /> Next epoch
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+
+                {screen === "over" && stats && (
+                  <motion.div key="over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    className="absolute inset-0 overflow-y-auto bg-black/70 p-5 backdrop-blur-sm sm:p-8">
+                    <div className="mx-auto max-w-lg text-center">
+                      <p className="font-mono text-xs uppercase tracking-widest text-cyan-300">training complete</p>
+                      <h3 className="mt-1 text-6xl font-black">{stats.score}</h3>
+                      {stats.score > 0 && stats.score >= best && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-sm text-amber-300"><Trophy className="size-4" /> New high score!</p>}
+                      <div className="mt-5 grid grid-cols-4 gap-2 text-left">
+                        {[["Epoch", stats.epoch], ["Accuracy", `${Math.round(acc * 100)}%`], ["Max combo", `x${stats.maxCombo}`], ["Power-ups", stats.powerups]].map(([l, v]) => (
+                          <div key={l} className="rounded-xl bg-white/5 p-2.5"><p className="text-[10px] uppercase text-white/50">{l}</p><p className="font-mono text-lg font-bold">{v}</p></div>
+                        ))}
+                      </div>
+                      {runList.length > 0 && (
+                        <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                          {ACHIEVEMENTS.filter((a) => runList.includes(a.id)).map((a) => (
+                            <span key={a.id} className="flex items-center gap-1 rounded-full bg-amber-400/10 px-2.5 py-1 text-xs text-amber-300 ring-1 ring-amber-400/30"><Award className="size-3" />{a.title}</span>
+                          ))}
+                        </div>
+                      )}
+                      {qualifies && !saved && (
+                        <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="mt-5 flex gap-2">
+                          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={14} placeholder="Your name for the leaderboard"
+                            className="flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm outline-none focus:border-violet-400" />
+                          <button className="rounded-full bg-white px-5 text-sm font-semibold text-black">Save</button>
+                        </form>
+                      )}
+                      {saved && <p className="mt-4 text-sm text-emerald-300">Saved to your leaderboard ✓</p>}
+                      <div className="mt-6 flex justify-center gap-3">
+                        <button onClick={start} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 px-6 py-3 font-semibold"><RotateCcw className="size-4" /> Train again</button>
+                        <button onClick={() => setScreen("menu")} className="rounded-full border border-white/15 px-6 py-3 text-sm text-white/80 hover:bg-white/5">Menu</button>
+                      </div>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -247,5 +336,15 @@ export default function SignalHunter() {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+function Row({ icon, t, d }: { icon: React.ReactNode; t: string; d: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2">
+      <span className="grid w-6 place-items-center">{icon}</span>
+      <span className="font-medium">{t}</span>
+      <span className="ml-auto text-right text-xs text-white/55">{d}</span>
+    </div>
   );
 }

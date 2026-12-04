@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
-import { ArrowUpRight, FileText } from "lucide-react";
+import { ArrowUpRight, Check, FileText, Quote } from "lucide-react";
+import { useState } from "react";
 import Reveal, { SectionHeading } from "./Reveal";
 import { profile, publications, type Publication } from "@/data/profile";
 
@@ -9,6 +10,29 @@ const statusStyle: Record<Publication["status"], string> = {
   Conference: "bg-accent-2/10 text-cyan-700 dark:text-accent-2 ring-accent-2/30",
   "Under review": "bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-500/30",
 };
+
+function bibtex(p: Publication) {
+  const first = p.authors.split(",")[0].trim().split(" ").pop()!.toLowerCase();
+  const word = p.title.split(/[^A-Za-z]/).find((w) => w.length > 3)!.toLowerCase();
+  const authors = p.authors.replace(/ et al\.?/, " and others").split(",").map((a) => a.trim()).join(" and ");
+  const journal = p.venue.includes("Access");
+  return `@${journal ? "article" : "inproceedings"}{${first}${p.year}${word},
+  title     = {${p.title}},
+  author    = {${authors}},
+  ${journal ? "journal" : "booktitle"} = {${p.venue}},
+  year      = {${p.year}},${p.link?.includes("doi.org") ? `\n  doi       = {${p.link.replace("https://doi.org/", "")}},` : ""}${p.status === "Under review" ? "\n  note      = {Under review}," : ""}
+}`;
+}
+
+function CiteButton({ p }: { p: Publication }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button onClick={() => { navigator.clipboard?.writeText(bibtex(p)).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }).catch(() => {}); }}
+      className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted transition hover:border-accent hover:text-accent">
+      {done ? <><Check className="size-3.5 text-emerald-500" /> BibTeX copied</> : <><Quote className="size-3.5" /> Cite</>}
+    </button>
+  );
+}
 
 function Authors({ text }: { text: string }) {
   const parts = text.split(profile.name);
@@ -55,8 +79,10 @@ export default function Research() {
                   <p className="mt-4 leading-relaxed text-muted">{p.summary}</p>
                   <div className="mt-5 flex flex-wrap items-center gap-2">
                     {p.tags.map((t) => (<span key={t} className="rounded-md bg-accent/10 px-2.5 py-1 text-xs text-accent">{t}</span>))}
+                    <span className="ml-auto" />
+                    <CiteButton p={p} />
                     {p.link && (
-                      <a href={p.link} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline">
+                      <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline">
                         <FileText className="size-4" /> Read paper
                       </a>
                     )}

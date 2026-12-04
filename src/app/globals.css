@@ -6,7 +6,7 @@
   --bg: #fafaf9;
   --fg: #0c0a09;
   --muted: #57534e;
-  --card: #ffffff;
+  --card: rgb(255 255 255 / 0.82);
   --border: #e7e5e4;
   --accent: #7c3aed;
   --accent-2: #06b6d4;
@@ -16,7 +16,7 @@
   --bg: #09090b;
   --fg: #fafafa;
   --muted: #a1a1aa;
-  --card: #111114;
+  --card: rgb(17 17 20 / 0.82);
   --border: #27272a;
   --accent: #a78bfa;
   --accent-2: #22d3ee;
@@ -77,3 +77,15 @@ body {
 }
 
 @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+/* Accent themes (set by the palette picker or the terminal) */
+[data-accent="emerald"] { --accent: #059669; --accent-2: #0ea5e9; }
+[data-accent="rose"]    { --accent: #e11d48; --accent-2: #f59e0b; }
+[data-accent="amber"]   { --accent: #d97706; --accent-2: #ef4444; }
+[data-accent="sky"]     { --accent: #0284c7; --accent-2: #8b5cf6; }
+[data-accent="matrix"]  { --accent: #16a34a; --accent-2: #22c55e; }
+.dark[data-accent="emerald"] { --accent: #34d399; --accent-2: #38bdf8; }
+.dark[data-accent="rose"]    { --accent: #fb7185; --accent-2: #fbbf24; }
+.dark[data-accent="amber"]   { --accent: #fbbf24; --accent-2: #f87171; }
+.dark[data-accent="sky"]     { --accent: #38bdf8; --accent-2: #a78bfa; }
+.dark[data-accent="matrix"]  { --accent: #4ade80; --accent-2: #22c55e; }
