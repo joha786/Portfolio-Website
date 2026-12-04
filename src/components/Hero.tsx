@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight, Download, MapPin } from "lucide-react";
 import Typewriter from "./Typewriter";
 import Socials from "./Socials";
 import NeuralBackground from "./NeuralBackground";
+import Magnetic from "./Magnetic";
 import { profile } from "@/data/profile";
 
 const fade = (d: number) => ({
@@ -58,9 +59,9 @@ export default function Hero() {
           </motion.div>
 
           <motion.div {...fade(0.5)} className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="#projects" className="group inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 text-sm font-medium text-bg transition hover:scale-[1.03]">
+            <Magnetic><a href="#projects" className="group inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 text-sm font-medium text-bg transition hover:scale-[1.03]">
               View my work <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-            </a>
+            </a></Magnetic>
             {profile.resume ? (
               <a href={profile.resume} download className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-6 py-3 text-sm font-medium transition hover:border-accent">
                 <Download className="size-4" /> Resume

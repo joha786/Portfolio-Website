@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Command, Copy, Moon, Search } from "lucide-react";
+import { ArrowRight, Command, Copy, Gamepad2, Moon, Search } from "lucide-react";
+import { openGame } from "./game/SignalHunter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GithubIcon, LinkedinIcon } from "./Icons";
 import { profile } from "@/data/profile";
@@ -24,6 +25,7 @@ export default function CommandMenu() {
         label: id === "focus" ? "What I do" : id === "github" ? "GitHub activity" : id[0].toUpperCase() + id.slice(1),
         hint: "Jump to section", icon: ArrowRight, run: go(id),
       })),
+      { label: "Play Signal Hunter", hint: "Mini-game", icon: Gamepad2, run: openGame },
       { label: "Toggle theme", hint: "Light / dark", icon: Moon, run: () => {
         const d = !document.documentElement.classList.contains("dark");
         document.documentElement.classList.toggle("dark", d);
