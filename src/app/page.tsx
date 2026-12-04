@@ -3,6 +3,7 @@ import Hero from "@/components/Hero";
 import About from "@/components/About";
 import Skills from "@/components/Skills";
 import Projects from "@/components/Projects";
+import Research from "@/components/Research";
 import Experience from "@/components/Experience";
 import Contact from "@/components/Contact";
 import ScrollProgress from "@/components/ScrollProgress";
@@ -17,8 +18,9 @@ export default function Home() {
       <main>
         <Hero />
         <About />
-        <Skills />
+        <Research />
         <Projects />
+        <Skills />
         <Experience />
         <Contact />
       </main>

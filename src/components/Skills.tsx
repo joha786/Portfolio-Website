@@ -6,7 +6,7 @@ export default function Skills() {
   return (
     <section id="skills" className="relative scroll-mt-20 py-28">
       <div className="mx-auto max-w-6xl px-5">
-        <SectionHeading eyebrow="02. skills" title="Tools I work with" />
+        <SectionHeading eyebrow="04. skills" title="Tools I work with" />
       </div>
 
       <div className="relative mb-14 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
@@ -17,7 +17,7 @@ export default function Skills() {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-5 px-5 md:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-5 px-5 md:grid-cols-2 lg:grid-cols-3">
         {skills.map((g, i) => (
           <Reveal key={g.group} delay={i * 0.1}>
             <div className="group h-full rounded-2xl border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-accent/60 hover:shadow-xl hover:shadow-accent/5">

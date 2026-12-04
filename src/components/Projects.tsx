@@ -26,7 +26,7 @@ function Card({ p, i }: { p: Project; i: number }) {
   const reset = () => { rx.set(0); ry.set(0); };
 
   return (
-    <Reveal delay={(i % 2) * 0.1} className={p.featured ? "md:col-span-1" : ""}>
+    <Reveal delay={(i % 2) * 0.1} className={p.featured ? "md:col-span-3" : "md:col-span-2"}>
       <motion.div
         ref={ref}
         onPointerMove={onMove}
@@ -58,7 +58,7 @@ export default function Projects() {
   return (
     <section id="projects" className="relative mx-auto max-w-6xl scroll-mt-20 px-5 py-28">
       <SectionHeading eyebrow="03. projects" title="Things I've built" />
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-6">
         {projects.map((p, i) => (<Card key={p.title} p={p} i={i} />))}
       </div>
     </section>

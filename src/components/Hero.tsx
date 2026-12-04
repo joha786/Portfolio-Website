@@ -20,13 +20,16 @@ export default function Hero() {
 
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 md:grid-cols-[1.4fr_1fr]">
         <div>
+          {profile.photo && (
+            <motion.img {...fade(0)} src={profile.photo} alt="" className="mb-6 size-24 rounded-3xl object-cover object-top ring-2 ring-accent/50 md:hidden" />
+          )}
           <motion.div {...fade(0)} className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-xs text-muted backdrop-blur">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>
             {profile.availability}
           </motion.div>
 
           <motion.h1 {...fade(0.1)} className="mt-6 text-5xl font-bold tracking-tight sm:text-7xl">
-            Hi, I&apos;m <span className="text-gradient">{profile.name}</span>
+            Hi, I&apos;m <span className="text-gradient">{profile.shortName}</span>
           </motion.h1>
 
           <motion.p {...fade(0.2)} className="mt-4 h-8 text-xl text-muted sm:text-2xl">
@@ -42,8 +45,8 @@ export default function Hero() {
           </motion.div>
 
           <motion.div {...fade(0.5)} className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="#projects" className="group inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 text-sm font-medium text-bg transition hover:scale-[1.03]">
-              View my work <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+            <a href="#research" className="group inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 text-sm font-medium text-bg transition hover:scale-[1.03]">
+              See my research <ArrowRight className="size-4 transition group-hover:translate-x-1" />
             </a>
             {profile.resume ? (
               <a href={profile.resume} download className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-6 py-3 text-sm font-medium transition hover:border-accent">
@@ -63,16 +66,26 @@ export default function Hero() {
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.9, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mx-auto hidden aspect-square w-full max-w-sm md:block"
+          className="relative mx-auto hidden aspect-[4/5] w-full max-w-sm md:block"
         >
-          <div className="absolute inset-0 animate-[spin_12s_linear_infinite] rounded-[2.5rem] bg-[conic-gradient(from_0deg,var(--accent),var(--accent-2),transparent,var(--accent))] p-[2px] opacity-80 blur-[1px]" />
-          <div className="absolute inset-[3px] grid place-items-center overflow-hidden rounded-[2.4rem] bg-card">
-            {profile.photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.photo} alt={profile.name} className="size-full object-cover" />
-            ) : (
-              <span className="text-gradient text-8xl font-bold">{profile.initials}</span>
-            )}
+          <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-br from-accent/40 to-accent-2/40 blur-3xl animate-blob" />
+          <div className="relative size-full rounded-[2.5rem] bg-gradient-to-br from-accent via-accent-2 to-accent p-[3px] shadow-2xl shadow-accent/20 [animation:float_6s_ease-in-out_infinite]">
+            <div className="grid size-full place-items-center overflow-hidden rounded-[2.35rem] bg-card">
+              {profile.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.photo} alt={profile.name} className="size-full object-cover object-top" />
+              ) : (
+                <span className="text-gradient text-8xl font-bold">{profile.initials}</span>
+              )}
+            </div>
+          </div>
+          <div className="absolute -bottom-5 -left-6 rounded-2xl border border-border bg-card/90 px-4 py-3 shadow-xl backdrop-blur">
+            <p className="text-gradient text-2xl font-bold leading-none">3.98</p>
+            <p className="mt-1 text-xs text-muted">CGPA at AIUB</p>
+          </div>
+          <div className="absolute -right-5 top-8 rounded-2xl border border-border bg-card/90 px-4 py-3 shadow-xl backdrop-blur">
+            <p className="text-gradient text-2xl font-bold leading-none">4</p>
+            <p className="mt-1 text-xs text-muted">research papers</p>
           </div>
         </motion.div>
       </div>

@@ -5,7 +5,7 @@ import { Menu, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { profile } from "@/data/profile";
 
-const links = ["about", "skills", "projects", "experience", "contact"];
+const links = ["about", "research", "projects", "skills", "education", "contact"];
 
 export default function Nav() {
   const [active, setActive] = useState("");
@@ -28,7 +28,7 @@ export default function Nav() {
     <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? "border-b border-border/60 bg-bg/70 backdrop-blur-xl" : ""}`}>
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <a href="#" className="font-mono text-lg font-semibold">
-          <span className="text-gradient">{profile.name.toLowerCase()}</span>
+          <span className="text-gradient">{profile.shortName.toLowerCase()}</span>
           <span className="text-muted">.dev</span>
         </a>
         <ul className="hidden items-center gap-1 md:flex">
